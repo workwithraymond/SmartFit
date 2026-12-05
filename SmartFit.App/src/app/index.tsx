@@ -23,6 +23,22 @@ export default function HomeScreen() {
         onPress={() => router.push('/profile')} >
       <Text style={styles.buttonText}>Get Started</Text>
     </Pressable>  
+    <Pressable
+  style={[
+    styles.button,
+    {
+      marginTop: 12,
+      backgroundColor: "transparent",
+      borderWidth: 2,
+      borderColor: "#2563eb",
+    },
+  ]}
+  onPress={() => router.push("/exercises")}
+>
+  <Text style={[styles.buttonText, { color: "#2563eb" }]}>
+    Exercise Library
+  </Text>
+</Pressable>
     </View>
   );
 }

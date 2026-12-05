@@ -1,11 +1,43 @@
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useState} from 'react';
+import { useState, useEffect } from 'react';
 import { generateWorkoutPlan as buildWorkoutPlan } from '../workouts/workoutGenerator';
+import ExerciseVideoPlayer from "../components/ExerciseVideoPlayer";
+import {
+  getExercises,
+  type Exercise,
+  type ExerciseVideo,
+} from "../services/api";
 
 
 export default function ProfileScreen() {
   const [currentStep, setCurrentStep] = useState(1);
   const [generatedPlan, setGeneratedPlan] = useState('');
+
+  const [selectedVideo, setSelectedVideo] =
+  useState<ExerciseVideo | null>(null);
+  const [exerciseCatalog, setExerciseCatalog] =
+  useState<Exercise[]>([]);
+  useEffect(() => {
+  let active = true;
+
+  const loadExerciseCatalog = async () => {
+    try {
+      const exercises = await getExercises();
+
+      if (active) {
+        setExerciseCatalog(exercises);
+      }
+    } catch (error) {
+      console.error("Failed to load exercise catalog:", error);
+    }
+  };
+
+  loadExerciseCatalog();
+
+  return () => {
+    active = false;
+  };
+}, []);
 
 
     const [ fitnessGoal, setFitnessGoal] = useState('');
@@ -92,6 +124,16 @@ if (activityLevel === '') {
   return false;
 }
   return true;
+};
+
+const findExerciseForLine = (line: string): Exercise | undefined => {
+  const normalizedLine = line.toLowerCase().trim();
+
+  return [...exerciseCatalog]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((exercise) =>
+      normalizedLine.includes(exercise.name.toLowerCase())
+    );
 };
 
 const generateWorkoutPlan = () => {
@@ -479,14 +521,62 @@ onPress={() => {
 </Text>
 
 
-    <Text style={{ fontSize: 16, lineHeight: 28, color: '#1E293B' }}>
-      {generatedPlan}
-    </Text>
+    <View>
+  {generatedPlan.split("\n").map((line, index) => {
+    const exercise = findExerciseForLine(line);
+
+    return (
+      <View key={index}>
+        <Text
+          style={{
+            fontSize: 16,
+            lineHeight: 28,
+            color: "#1E293B",
+          }}
+        >
+          {line}
+        </Text>
+
+        {exercise?.videos.map((video) => (
+          <Pressable
+            key={video.id}
+            onPress={() => setSelectedVideo(video)}
+            style={{
+              backgroundColor: "#EFF6FF",
+              padding: 10,
+              borderRadius: 8,
+              marginTop: 4,
+              marginBottom: 10,
+            }}
+          >
+            <Text
+              style={{
+                color: "#2563EB",
+                fontWeight: "600",
+                fontSize: 14,
+              }}
+            >
+              ▶ Watch: {video.title}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  })}
+</View>
   </View>
 )}
 
 
-
+{selectedVideo && (
+  <ExerciseVideoPlayer
+    visible={true}
+    title={selectedVideo.title}
+    videoId={selectedVideo.youTubeVideoId}
+    startSeconds={selectedVideo.startSeconds}
+    onClose={() => setSelectedVideo(null)}
+  />
+)}
 </ScrollView>
     );
 }
