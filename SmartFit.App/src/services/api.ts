@@ -73,3 +73,75 @@ export async function getExerciseById(
 
   return response.json();
 }
+
+export interface WorkoutProfileRequest {
+  trainingDays: number;
+  fitnessGoal: string;
+  experienceLevel: string;
+  workoutLocation: string;
+}
+
+export interface WorkoutPlanResponse {
+  workoutPlan: string;
+}
+
+export async function generateWorkoutPlan(
+  profile: WorkoutProfileRequest
+): Promise<WorkoutPlanResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/workouts/generate`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(profile),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to generate workout plan: ${response.status}`
+    );
+  }
+
+  return response.json();
+}
+export interface SaveWorkoutProfileRequest
+  extends WorkoutProfileRequest {
+  name: string;
+  age: number;
+  weight: number;
+  heightFeet: number;
+  heightInches: number;
+  activityLevel: string;
+}
+
+export interface SaveWorkoutPlanResponse
+  extends WorkoutPlanResponse {
+  fitnessProfileId: number;
+  workoutPlanId: number;
+}
+
+export async function saveWorkoutPlan(
+  profile: SaveWorkoutProfileRequest
+): Promise<SaveWorkoutPlanResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/workouts/save`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(profile),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to save workout plan: ${response.status}`
+    );
+  }
+
+  return response.json();
+}

@@ -1,18 +1,19 @@
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useState, useEffect } from 'react';
-import { generateWorkoutPlan as buildWorkoutPlan } from '../workouts/workoutGenerator';
+
 import ExerciseVideoPlayer from "../components/ExerciseVideoPlayer";
 import {
   getExercises,
+  saveWorkoutPlan as saveWorkoutPlanFromApi,
   type Exercise,
-  type ExerciseVideo,
+  type ExerciseVideo
 } from "../services/api";
-
 
 export default function ProfileScreen() {
   const [currentStep, setCurrentStep] = useState(1);
   const [generatedPlan, setGeneratedPlan] = useState('');
-
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
   const [selectedVideo, setSelectedVideo] =
   useState<ExerciseVideo | null>(null);
   const [exerciseCatalog, setExerciseCatalog] =
@@ -136,11 +137,110 @@ const findExerciseForLine = (line: string): Exercise | undefined => {
     );
 };
 
-const generateWorkoutPlan = () => {
-  setGeneratedPlan(buildWorkoutPlan(fitnessProfile));
+const printWorkoutPlan = () => {
+  if (typeof window === "undefined" || !generatedPlan) {
+    return;
+  }
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    window.alert("Please allow pop-ups to print your workout plan.");
+    return;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <title>SmartFit - Personalized Workout Plan</title>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            color: #1E293B;
+          }
+
+          h1 {
+            color: #2563EB;
+            margin-bottom: 5px;
+          }
+
+          h2 {
+            font-size: 20px;
+            margin-bottom: 25px;
+          }
+
+          pre {
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            font-family: Arial, sans-serif;
+            font-size: 12pt;
+            line-height: 1.6;
+          }
+
+          @page {
+            margin: 0.5in;
+          }
+        </style>
+      </head>
+      <body>
+        <h1>SmartFit</h1>
+        <h2>Personalized Workout Plan</h2>
+        <hr />
+        <pre id="workout-content"></pre>
+      </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+
+  const content = printWindow.document.getElementById(
+    "workout-content"
+  );
+
+  if (content) {
+    content.textContent = generatedPlan;
+  }
+
+  printWindow.focus();
+  printWindow.print();
 };
 
+const generateWorkoutPlan = async () => {
+  if (isGenerating) {
+    return;
+  }
 
+  setIsGenerating(true);
+  setGenerationError(null);
+  setGeneratedPlan("");
+
+  try {
+    const response =
+      await saveWorkoutPlanFromApi(fitnessProfile);
+
+    setGeneratedPlan(response.workoutPlan);
+
+    console.log(
+      "Fitness Profile ID:",
+      response.fitnessProfileId
+    );
+
+    console.log(
+      "Workout Plan ID:",
+      response.workoutPlanId
+    );
+  } catch (error) {
+    console.error("Failed to save workout plan:", error);
+
+    setGenerationError(
+      "Unable to generate and save your workout plan. Please try again."
+    );
+  } finally {
+    setIsGenerating(false);
+  }
+};
     
     return (
 
@@ -468,19 +568,47 @@ if (currentStep === 8 && workoutLocation === '') {
 
 {currentStep === 9 && (
   <Pressable
-    style={styles.goalButton}
-   
-onPress={() => {
-  if (!validateProfile()) return;
+    style={[
+      styles.goalButton,
+      isGenerating && { opacity: 0.5 }
+    ]}
+    disabled={isGenerating}
+    onPress={() => {
+      if (!validateProfile()) return;
 
-  generateWorkoutPlan();
-}}
-
+      generateWorkoutPlan();
+    }}
   >
-    
-<Text style={styles.buttonText}>Generate My Plan</Text>
-
+    <Text style={styles.buttonText}>
+      {isGenerating
+        ? "Generating Your Plan..."
+        : "Generate My Plan"}
+    </Text>
   </Pressable>
+)}
+{generationError && (
+  <View
+    style={{
+      backgroundColor: "#FEE2E2",
+      borderColor: "#EF4444",
+      borderWidth: 1,
+      borderRadius: 10,
+      padding: 15,
+      marginTop: 15,
+      marginBottom: 15,
+    }}
+    accessibilityRole="alert"
+  >
+    <Text
+      style={{
+        color: "#B91C1C",
+        fontSize: 16,
+        fontWeight: "600",
+      }}
+    >
+      {generationError}
+    </Text>
+  </View>
 )}
 
 {generatedPlan !== '' && (
@@ -522,6 +650,26 @@ onPress={() => {
 
 
     <View>
+      <Pressable
+  onPress={printWorkoutPlan}
+  style={{
+    backgroundColor: "#2563EB",
+    padding: 14,
+    borderRadius: 10,
+    marginBottom: 20,
+    alignItems: "center",
+  }}
+>
+  <Text
+    style={{
+      color: "#FFFFFF",
+      fontSize: 16,
+      fontWeight: "bold",
+    }}
+  >
+    Print Workout Plan
+  </Text>
+</Pressable>
   {generatedPlan.split("\n").map((line, index) => {
     const exercise = findExerciseForLine(line);
 

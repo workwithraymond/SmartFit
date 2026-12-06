@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SmartFit.API.Data;
+using SmartFit.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,7 @@ builder.Services.AddDbContext<SmartFitDbContext>(options =>
         builder.Configuration.GetConnectionString("SmartFitConnection")));
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<WorkoutPlanService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("SmartFitFrontend", policy =>
